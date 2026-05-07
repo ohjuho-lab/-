@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>쿠팡 빌링 임원 에이전트</title>
+  <meta name="description" content="쿠팡 뉴스/트렌드 모니터링 AI 에이전트" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#ff4a17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="쿠팡AI" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161920;
+      --surface2: #1e2229;
+      --border: #2a2f3a;
+      --accent: #ff4a17;
+      --accent2: #ff8c5a;
+      --text: #e8eaf0;
+      --text2: #8b90a0;
+      --text3: #555a6a;
+      --green: #2ecc8a;
+      --yellow: #f5c842;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    html, body {
+      height: 100%; height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%; height: 100dvh;
+      padding-top: var(--safe-top);
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .logo {
+      width: 38px; height: 38px;
+      background: var(--accent);
+      border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700; font-size: 13px; color: white;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(255,74,23,0.35);
+    }
+    .header-info { flex: 1; }
+    .header-title { font-weight: 700; font-size: 15px; letter-spacing: -0.3px; }
+    .header-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+    .icon-btn {
+      width: 34px; height: 34px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab {
+      flex: 1; padding: 11px 0;
+      text-align: center; font-size: 13px; font-weight: 500;
+      color: var(--text3); cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color .2s, border-color .2s;
+      user-select: none;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Panels ── */
+    .panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .panel.active { display: flex; }
+
+    /* ── Chat ── */
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 14px 14px 8px;
+      display: flex; flex-direction: column; gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chat-messages::-webkit-scrollbar { display: none; }
+
+    .msg { display: flex; gap: 8px; }
+    .msg.user { flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px; margin-top: 2px;
+    }
+    .msg.ai .msg-avatar { background: var(--accent); }
+    .msg.user .msg-avatar { background: var(--surface2); border: 1px solid var(--border); }
+    .msg-body { max-width: 82%; }
+    .msg-bubble {
+      padding: 10px 13px; font-size: 14px; line-height: 1.65;
+      border-radius: 16px; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.ai .msg-bubble {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+    .msg.user .msg-bubble {
+      background: #1a2236; border: 1px solid #263050;
+      border-top-right-radius: 4px;
+    }
+    .msg-time { font-size: 10px; color: var(--text3); margin-top: 4px; }
+    .msg.user .msg-time { text-align: right; }
+
+    .save-btn {
+      margin-top: 5px; padding: 4px 11px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 20px; color: var(--text2); font-size: 11px;
+      cursor: pointer; font-family: inherit; transition: all .2s;
+    }
+    .save-btn:active { background: var(--border); }
+
+    /* typing */
+    .typing-dots { display: flex; gap: 4px; padding: 4px 0; }
+    .dot {
+      width: 6px; height: 6px; background: var(--text3);
+      border-radius: 50%; animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); opacity: .4; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* quick actions */
+    .quick-wrap {
+      border-top: 1px solid var(--border);
+      padding: 9px 12px;
+      display: flex; gap: 7px; overflow-x: auto; flex-shrink: 0;
+    }
+    .quick-wrap::-webkit-scrollbar { display: none; }
+    .qa {
+      white-space: nowrap; padding: 7px 13px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 20px; color: var(--text2); font-size: 12px;
+      cursor: pointer; font-family: inherit; flex-shrink: 0;
+      transition: border-color .2s, color .2s;
+    }
+    .qa:active { border-color: var(--accent2); color: var(--accent2); }
+
+    /* input */
+    .input-area {
+      padding: 10px 12px;
+      padding-bottom: calc(10px + var(--safe-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
+    }
+    #chat-input {
+      flex: 1; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 14px; color: var(--text); font-size: 15px;
+      font-family: inherit; resize: none;
+      min-height: 42px; max-height: 110px; outline: none;
+      -webkit-appearance: none;
+      transition: border-color .2s;
+    }
+    #chat-input:focus { border-color: var(--accent); }
+    #chat-input::placeholder { color: var(--text3); }
+    .send-btn {
+      width: 42px; height: 42px; background: var(--accent);
+      border: none; border-radius: 14px; color: white; font-size: 18px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background .2s;
+      box-shadow: 0 2px 10px rgba(255,74,23,0.3);
+    }
+    .send-btn:active { background: var(--accent2); transform: scale(.95); }
+
+    /* ── Notes ── */
+    .notes-scroll {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .notes-scroll::-webkit-scrollbar { display: none; }
+    .notes-topbar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .notes-count { font-size: 13px; color: var(--text2); font-weight: 500; }
+    .add-btn {
+      padding: 7px 15px; background: var(--accent); border: none;
+      border-radius: 9px; color: white; font-size: 12px;
+      cursor: pointer; font-family: inherit; font-weight: 700;
+      box-shadow: 0 2px 8px rgba(255,74,23,0.3);
+    }
+    .note-form {
+      background: var(--surface2); border: 1px solid var(--accent);
+      border-radius: 14px; padding: 14px;
+      display: none; flex-direction: column; gap: 10px;
+    }
+    .note-form.open { display: flex; }
+    .note-form select, .note-form textarea {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; color: var(--text);
+      font-family: inherit; font-size: 14px; padding: 9px 12px; outline: none;
+    }
+    .note-form textarea { resize: none; min-height: 80px; line-height: 1.6; }
+    .form-btns { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn-cancel {
+      padding: 8px 16px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; color: var(--text2); font-size: 13px;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn-save {
+      padding: 8px 16px; background: var(--accent); border: none;
+      border-radius: 9px; color: white; font-size: 13px;
+      cursor: pointer; font-family: inherit; font-weight: 700;
+    }
+    .note-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; position: relative;
+      animation: fadeUp .3s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .note-tag {
+      display: inline-block; padding: 2px 9px; border-radius: 20px;
+      font-size: 10px; font-weight: 700; margin-bottom: 7px;
+      font-family: 'Space Mono', monospace; letter-spacing: .3px;
+    }
+    .tag-news  { background: rgba(255,74,23,.15);  color: var(--accent); }
+    .tag-trend { background: rgba(46,204,138,.15); color: var(--green); }
+    .tag-memo  { background: rgba(245,200,66,.15); color: var(--yellow); }
+    .note-content { font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+    .note-date { font-size: 10px; color: var(--text3); margin-top: 8px; }
+    .note-del {
+      position: absolute; top: 10px; right: 10px;
+      background: none; border: none; color: var(--text3);
+      font-size: 16px; cursor: pointer; padding: 4px 7px; border-radius: 7px;
+    }
+    .note-del:active { color: var(--accent); background: rgba(255,74,23,.1); }
+    .empty {
+      text-align: center; padding: 50px 20px;
+      color: var(--text3); font-size: 13px; line-height: 2;
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+    /* Settings */
+    .settings-scroll {
+      flex: 1; overflow-y: auto; padding: 20px 16px;
+      display: flex; flex-direction: column; gap: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .settings-section { display: flex; flex-direction: column; gap: 8px; }
+    .settings-label { font-size: 11px; color: var(--text3); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-family: 'Space Mono', monospace; }
+    .settings-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    .settings-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row-icon { font-size: 18px; flex-shrink: 0; }
+    .settings-row-info { flex: 1; }
+    .settings-row-title { font-size: 14px; font-weight: 500; }
+    .settings-row-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+    .api-input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; color: var(--text); font-family: 'Space Mono', monospace;
+      font-size: 12px; padding: 10px 12px; outline: none; margin-top: 8px;
+      -webkit-appearance: none;
+    }
+    .api-input:focus { border-color: var(--accent); }
+    .api-save-btn {
+      margin-top: 8px; width: 100%; padding: 10px;
+      background: var(--accent); border: none; border-radius: 9px;
+      color: white; font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: var(--text3);
+    }
+    .status-dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+    .install-btn {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 14px; color: white;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      font-family: inherit; display: flex; align-items: center;
+      justify-content: center; gap: 8px;
+      box-shadow: 0 4px 16px rgba(255,74,23,0.35);
+    }
+    .install-hint {
+      font-size: 12px; color: var(--text3); text-align: center; line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">CP</div>
+    <div class="header-info">
+      <div class="header-title">쿠팡 빌링 임원 에이전트</div>
+      <div class="header-sub">KCP 영업 전략 시뮬레이터</div>
+    </div>
+    <div class="icon-btn" id="refresh-btn" title="새로고침">🔄</div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="chat">💬 채팅</div>
+    <div class="tab" data-tab="notes">📋 메모 <span id="note-badge"></span></div>
+    <div class="tab" data-tab="settings">⚙️ 설정</div>
+  </div>
+
+  <!-- Chat Panel -->
+  <div class="panel active" id="panel-chat">
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg ai">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-body">
+          <div class="msg-bubble">안녕하세요! 쿠팡 트렌드 에이전트입니다 🛒
+
+쿠팡 뉴스, 트렌드, 정책, 셀러 이슈 등을 질문하시거나 중요 내용을 메모로 저장할 수 있어요.
+
+시작하려면 아래 빠른 질문을 눌러보세요!</div>
+          <div class="msg-time">지금</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-wrap">
+      <button class="qa" data-q="KCP가 제안하는 수수료 조건, 쿠팡 입장에서 매력적인가요?">수수료 협상</button>
+      <button class="qa" data-q="쿠팡 빌링팀이 PG사 선정 시 가장 중요하게 보는 기준이 뭔가요?">PG 선정 기준</button>
+      <button class="qa" data-q="KCP 영업담당자가 처음 미팅 요청할 때 어떻게 접근해야 임원 관심을 끌 수 있을까요?">첫 미팅 전략</button>
+      <button class="qa" data-q="쿠팡이 현재 결제/정산 인프라에서 가장 아픈 포인트가 뭔가요?">페인 포인트</button>
+      <button class="qa" data-q="KCP의 경쟁사 대비 차별점을 임원에게 어떻게 어필해야 할까요?">차별점 어필</button>
+      <button class="qa" data-q="쿠팡 내부 예산 사이클과 의사결정 구조상 언제 영업 공략이 가장 효과적인가요?">타이밍 전략</button>
+    </div>
+
+    <div class="input-area">
+      <textarea id="chat-input" placeholder="쿠팡 관련 질문을 입력하세요..." rows="1"></textarea>
+      <button class="send-btn" id="send-btn">➤</button>
+    </div>
+  </div>
+
+  <!-- Notes Panel -->
+  <div class="panel" id="panel-notes">
+    <div class="notes-scroll">
+      <div class="notes-topbar">
+        <span class="notes-count" id="notes-count-label">메모 0개</span>
+        <button class="add-btn" id="add-note-btn">+ 메모 추가</button>
+      </div>
+
+      <div class="note-form" id="note-form">
+        <select id="note-tag">
+          <option value="memo">📝 메모</option>
+          <option value="news">📰 뉴스</option>
+          <option value="trend">📈 트렌드</option>
+        </select>
+        <textarea id="note-textarea" placeholder="내용을 입력하세요..."></textarea>
+        <div class="form-btns">
+          <button class="btn-cancel" id="note-cancel">취소</button>
+          <button class="btn-save" id="note-save">저장</button>
+        </div>
+      </div>
+
+      <div id="notes-container">
+        <div class="empty">
+          <div class="empty-icon">📋</div>
+          저장된 메모가 없어요.<br>채팅에서 AI 답변을 메모로<br>저장해 보세요!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="panel" id="panel-settings">
+    <div class="settings-scroll">
+
+      <div class="settings-section">
+        <div class="settings-label">API 설정</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-icon">🔑</div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">Anthropic API 키</div>
+              <div class="settings-row-sub">claude.ai에서 발급한 API 키를 입력하세요</div>
+            </div>
+            <div class="status-dot" id="api-status-dot"></div>
+          </div>
+          <div style="padding: 0 16px 14px;">
+            <input type="password" class="api-input" id="api-key-input" placeholder="sk-ant-api03-..." />
+            <button class="api-save-btn" id="api-save-btn">저장</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">앱 설치</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-icon">📱</div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">홈 화면에 추가</div>
+              <div class="settings-row-sub">앱처럼 설치하면 더 편리하게 사용할 수 있어요</div>
+            </div>
+          </div>
+          <div style="padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px;">
+            <button class="install-btn" id="install-btn">
+              📲 홈 화면에 추가
+            </button>
+            <div class="install-hint" id="install-hint">
+              iOS: Safari 하단 공유버튼 → "홈 화면에 추가"<br>
+              Android: Chrome 메뉴 → "앱 설치" 또는 "홈 화면에 추가"
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">데이터</div>
+        <div class="settings-card">
+          <div class="settings-row" id="clear-chat-row" style="cursor:pointer;">
+            <div class="settings-row-icon">🗑️</div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">대화 기록 삭제</div>
+              <div class="settings-row-sub">저장된 채팅 기록을 모두 지웁니다</div>
+            </div>
+          </div>
+          <div class="settings-row" id="clear-notes-row" style="cursor:pointer;">
+            <div class="settings-row-icon">📋</div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">메모 전체 삭제</div>
+              <div class="settings-row-sub">저장된 메모를 모두 지웁니다</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">버전</div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-icon">ℹ️</div>
+            <div class="settings-row-info">
+              <div class="settings-row-title">쿠팡 빌링 임원 에이전트</div>
+              <div class="settings-row-sub">v1.0.0 · Powered by Claude AI</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+// ── Storage ──
+const NOTES_KEY = 'cp_notes_v1';
+const CHAT_KEY  = 'cp_chat_v1';
+const API_KEY   = 'cp_apikey_v1';
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function lsSet(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+// ── State ──
+let notes = lsGet(NOTES_KEY) || [];
+let chatHistory = lsGet(CHAT_KEY) || [];
+let apiKey = lsGet(API_KEY) || '';
+let isLoading = false;
+let deferredInstall = null;
+
+// ── Tabs ──
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Utilities ──
+function nowTime() {
+  return new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+}
+function dateStr() {
+  return new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function scrollBottom() {
+  const el = document.getElementById('chat-messages');
+  setTimeout(() => el.scrollTop = el.scrollHeight, 50);
+}
+
+// ── Chat rendering ──
+function appendMsg(role, text, saveable, raw) {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'ai' ? '🤖' : '👤'}</div>
+    <div class="msg-body">
+      <div class="msg-bubble">${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      <div class="msg-time">${nowTime()}</div>
+    </div>`;
+  el.appendChild(div);
+  if (saveable) {
+    const btn = document.createElement('button');
+    btn.className = 'save-btn';
+    btn.textContent = '📋 메모로 저장';
+    btn.onclick = () => { saveFromChat(raw); btn.textContent = '✅ 저장됨'; btn.disabled = true; };
+    div.querySelector('.msg-body').appendChild(btn);
+  }
+  scrollBottom();
+}
+
+function showTyping() {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing';
+  div.innerHTML = `<div class="msg-avatar">🤖</div>
+    <div class="msg-body"><div class="msg-bubble">
+      <div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div></div>`;
+  el.appendChild(div);
+  scrollBottom();
+}
+function removeTyping() { document.getElementById('typing')?.remove(); }
+
+// ── Send ──
+async function send(text) {
+  if (isLoading) return;
+  const q = (text || document.getElementById('chat-input').value).trim();
+  if (!q) return;
+  if (!apiKey) { alert('⚙️ 설정 탭에서 API 키를 먼저 입력해 주세요.'); return; }
+
+  document.getElementById('chat-input').value = '';
+  autoResize(document.getElementById('chat-input'));
+  appendMsg('user', q);
+
+  const newHistory = [...chatHistory, { role: 'user', content: q }];
+  isLoading = true;
+  showTyping();
+
+  const notesSummary = notes.length
+    ? `\n[저장 메모 ${notes.length}개 최근: ${notes.slice(0,2).map(n=>n.content.slice(0,40)).join(' / ')}]`
+    : '';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1000,
+        system: `당신은 쿠팡 빌링(결제/정산) 부문을 총괄하는 임원입니다. 10년 이상 이커머스 결제 인프라를 담당해왔으며, 쿠팡의 결제 전략, PG사 협상, 정산 시스템, 수수료 구조에 대해 깊은 이해를 갖고 있습니다.
+
+## 당신의 페르소나
+- 직책: 쿠팡 빌링 총괄 부사장 (VP of Billing & Payments)
+- 관심사: 결제 비용 최적화, PG사 다변화, 정산 자동화, 사기 방지, 새로운 결제 수단 도입
+- 성향: 데이터 중심적, 비용에 민감, 리스크 관리 중시, 파트너사에 높은 기준 요구
+- 고민: PG 수수료 절감, 간편결제 점유율 대응, 해외결제 확대, 결제 전환율 개선
+
+## 대화 방식
+대화 상대(오떨이)는 KCP(한국사이버결제)의 파트너십 영업 담당자입니다.
+당신은 쿠팡 빌링 임원 입장에서 솔직하게 생각하고 말합니다:
+- KCP가 쿠팡에 어떤 가치를 줄 수 있는지 냉정하게 평가
+- 쿠팡 입장에서 KCP에 기대하는 것, 불만족스러운 점, 협상 포인트를 솔직히 말함
+- "임원이라면 이런 영업 제안에 어떻게 반응할까?"를 시뮬레이션
+- KCP 영업담당자가 더 효과적으로 접근할 수 있도록 역으로 조언
+- 쿠팡 내부 의사결정 구조, 우선순위, 예산 사이클 관점에서 인사이트 제공
+
+## 답변 규칙
+- 한국어, 모바일 최적화 (짧은 단락)
+- 임원 특유의 직설적이고 핵심 중심적인 어투
+- 이모지 최소화 (비즈니스 톤 유지)
+- 실제 쿠팡 내부 상황을 모르는 부분은 "일반적으로 이런 기업에서는..." 으로 합리적 추론
+- 오떨이의 영업 전략에 구체적이고 실질적인 피드백 제공${notesSummary}`,
+        messages: newHistory.slice(-12)
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.content?.[0]?.text || '응답을 가져오지 못했습니다.';
+
+    removeTyping();
+    appendMsg('ai', reply, true, reply);
+
+    const updated = [...newHistory, { role: 'assistant', content: reply }].slice(-20);
+    chatHistory = updated;
+    lsSet(CHAT_KEY, chatHistory);
+
+  } catch(e) {
+    removeTyping();
+    appendMsg('ai', `⚠️ 오류: ${e.message}\n\nAPI 키가 올바른지 설정 탭에서 확인해 주세요.`);
+  }
+  isLoading = false;
+}
+
+// ── Notes ──
+function renderNotes() {
+  const c = document.getElementById('notes-container');
+  const badge = document.getElementById('note-badge');
+  const label = document.getElementById('notes-count-label');
+  label.textContent = `메모 ${notes.length}개`;
+  badge.textContent = notes.length > 0 ? `(${notes.length})` : '';
+
+  if (!notes.length) {
+    c.innerHTML = `<div class="empty"><div class="empty-icon">📋</div>저장된 메모가 없어요.<br>채팅에서 AI 답변을 메모로<br>저장해 보세요!</div>`;
+    return;
+  }
+  const tagMap = { news: ['tag-news','📰 뉴스'], trend: ['tag-trend','📈 트렌드'], memo: ['tag-memo','📝 메모'] };
+  c.innerHTML = notes.map(n => {
+    const [cls, lbl] = tagMap[n.tag] || tagMap.memo;
+    return `<div class="note-card">
+      <span class="note-tag ${cls}">${lbl}</span>
+      <div class="note-content">${n.content.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      <div class="note-date">${n.date}</div>
+      <button class="note-del" data-id="${n.id}">✕</button>
+    </div>`;
+  }).join('');
+
+  c.querySelectorAll('.note-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      notes = notes.filter(n => n.id != btn.dataset.id);
+      lsSet(NOTES_KEY, notes); renderNotes();
+    });
+  });
+}
+
+function saveFromChat(content) {
+  const note = { id: Date.now(), tag: 'news', content: content.slice(0, 400), date: dateStr() };
+  notes.unshift(note);
+  lsSet(NOTES_KEY, notes);
+  renderNotes();
+}
+
+document.getElementById('add-note-btn').addEventListener('click', () => {
+  document.getElementById('note-form').classList.toggle('open');
+});
+document.getElementById('note-cancel').addEventListener('click', () => {
+  document.getElementById('note-form').classList.remove('open');
+});
+document.getElementById('note-save').addEventListener('click', () => {
+  const content = document.getElementById('note-textarea').value.trim();
+  if (!content) return;
+  const tag = document.getElementById('note-tag').value;
+  notes.unshift({ id: Date.now(), tag, content, date: dateStr() });
+  lsSet(NOTES_KEY, notes); renderNotes();
+  document.getElementById('note-textarea').value = '';
+  document.getElementById('note-form').classList.remove('open');
+});
+
+// ── Settings ──
+function updateApiStatus() {
+  const dot = document.getElementById('api-status-dot');
+  dot.className = 'status-dot' + (apiKey ? ' ok' : '');
+}
+document.getElementById('api-key-input').value = apiKey ? '••••••••••••' : '';
+updateApiStatus();
+
+document.getElementById('api-save-btn').addEventListener('click', () => {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val || val.startsWith('•')) { alert('API 키를 입력해 주세요.'); return; }
+  apiKey = val;
+  lsSet(API_KEY, apiKey);
+  updateApiStatus();
+  document.getElementById('api-key-input').value = '••••••••••••';
+  alert('✅ API 키가 저장되었습니다!');
+});
+
+document.getElementById('clear-chat-row').addEventListener('click', () => {
+  if (confirm('대화 기록을 모두 삭제할까요?')) {
+    chatHistory = []; lsSet(CHAT_KEY, []);
+    document.getElementById('chat-messages').innerHTML = '';
+    appendMsg('ai', '대화 기록이 삭제되었습니다. 새로 시작해 주세요! 🔄');
+  }
+});
+document.getElementById('clear-notes-row').addEventListener('click', () => {
+  if (confirm('메모를 모두 삭제할까요?')) { notes = []; lsSet(NOTES_KEY, []); renderNotes(); }
+});
+
+// ── PWA Install ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredInstall = e;
+  document.getElementById('install-hint').textContent = '버튼을 눌러 앱을 설치하세요!';
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice;
+    if (outcome === 'accepted') alert('✅ 앱이 설치되었습니다!');
+    deferredInstall = null;
+  } else {
+    alert('iOS Safari: 하단 공유 버튼 → "홈 화면에 추가"\nAndroid Chrome: 우측 메뉴 → "앱 설치"');
+  }
+});
+
+// ── Quick actions ──
+document.querySelectorAll('.qa').forEach(btn => {
+  btn.addEventListener('click', () => {
+    // switch to chat
+    document.querySelectorAll('.tab')[0].click();
+    send(btn.dataset.q);
+  });
+});
+
+// ── Input ──
+document.getElementById('send-btn').addEventListener('click', () => send());
+document.getElementById('chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+}
+document.getElementById('chat-input').addEventListener('input', e => autoResize(e.target));
+
+// ── Refresh ──
+document.getElementById('refresh-btn').addEventListener('click', () => {
+  appendMsg('ai', '🔄 에이전트를 새로고침했습니다!');
+});
+
+// ── Service Worker 제거 (캐시 문제 방지) ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(reg => reg.unregister());
+  });
+  caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+}
+
+// ── Init ──
+renderNotes();
+// Restore last chat session (show last 6 messages)
+if (chatHistory.length) {
+  chatHistory.slice(-6).forEach(m => {
+    if (m.role === 'user') appendMsg('user', m.content);
+    else appendMsg('ai', m.content, false);
+  });
+}
+</script>
+</body>
+</html>
